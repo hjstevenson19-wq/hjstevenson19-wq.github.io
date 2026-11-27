@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <title>ESP32 Sensor Dashboard</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <h1>ESP32 Sensor Dashboard</h1>
+   <header class="site-header">
+        <nav class="nav container">
+            <a class="brand" href="/">ESP32 Sensor Dashboard</a>
+        </nav>
+    </header>
 
   <button id="connectButton">Connect</button>
   <button id="ledOnButton">LED On</button>
@@ -107,5 +111,11 @@
       commandCharacteristic = null;
     }
   </script>
+    <footer class="site-footer container">
+        <a class="project-link" href="./index.html">
+          Home Page
+        </a>
+        <p>© 2026 Hyrum Stevenson</p>
+    </footer>
 </body>
 </html>
