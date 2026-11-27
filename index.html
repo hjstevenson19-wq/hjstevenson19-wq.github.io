@@ -1,22 +1,84 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>Hyrum Stevenson</title>
-        <subtitle>EE Major at BYU-I</subtitle>
-    </head.>
-    <body>
-        <h1>About Me</h1>
-            <p>I am currently studying electrical engineering at Brighum Young University - Idaho and a member of the BYU-I Formula SAE electric team. I was born while my father was in university, which helped me develop a love for study and hard work. I have always had a passion for STEM, particularly in physics and electricity. I ultimately decided on electrical engineering as it aligns with my interests and for the opportunity to help build things. Outside of school, I am an amateur radio operator - KO6PUW - and enjoy skateboarding and playing the piano. </p>
-        <h2>Major Life Achievements</h2>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hyrum Stevenson</title>
+    <meta
+        name="description"
+        content="Portfolio of Hyrum Stevenson, an electrical engineering student at BYU-Idaho."
+    >
+
+    <link rel="stylesheet" href="outputs/portfolio.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <nav class="nav container">
+            <a class="brand" href="/">Hyrum Stevenson</a>
+
+            <div class="nav-links">
+                <a href="#about">About</a>
+                <a href="#achievements">Achievements</a>
+                <a href="#projects">Projects</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="about" class="section container">
+            <p class="eyebrow">Electrical Engineering Student</p>
+
+            <h1>About Me</h1>
+
+            <p class="hero-copy">
+                I am currently studying electrical engineering at Brigham Young
+                University–Idaho and am a member of the BYU-Idaho Formula SAE
+                electric team. I was born while my father was in university,
+                which helped me develop a love for study and hard work.
+            </p>
+
+            <p>
+                I have always had a passion for STEM, particularly physics and
+                electricity. I ultimately decided on electrical engineering
+                because it aligns with my interests and gives me the opportunity
+                to help build things. Outside of school, I am an amateur radio
+                operator—KO6PUW—and enjoy skateboarding and playing the piano.
+            </p>
+        </section>
+
+        <section id="achievements" class="section container">
+            <h2>Major Life Achievements</h2>
+
             <ul>
-                <li>Graduating from Academy of the Canyons Middle College High School - 2024</li>
-                <li>Serving in the Chile Concepción Mission - 2024–2026</li>
+                <li>Graduated from Academy of the Canyons Middle College High School — 2024</li>
+                <li>Served in the Chile Concepción Mission — 2024–2026</li>
             </ul>
-        <h1>Projects</h1>
-            <!-- Replace with ecen 100 final site once complete -->
-            <a href="website/esp_ble_demo" style="display: inline-block; padding: 10px 20px; background-color: #007BFF; color: white; text-decoration: none; border-radius: 5px;">
-                ECEN 100 Final Project
-            </a>
-    </body>
+        </section>
+
+        <section id="projects" class="section container">
+            <h2>Projects</h2>
+
+            <article class="surface project-card">
+                <div class="project-body">
+                    <h3>ECEN 100 Final Project</h3>
+
+                    <p>
+                        A project created for my introductory electrical engineering course.
+                    </p>
+
+                    <a class="project-link" href="website/esp_ble_demo">
+                        View project →
+                    </a>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer class="site-footer container">
+        <p>© 2026 Hyrum Stevenson</p>
+    </footer>
+</body>
 </html>
