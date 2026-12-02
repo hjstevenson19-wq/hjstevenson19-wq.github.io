@@ -2,7 +2,7 @@
 
 This repository connects an ESP32 workbench monitor to a browser dashboard over Bluetooth Low Energy (BLE). The ESP32 sends live sensor readings to the webpage, and the webpage sends commands that toggle the existing `run_relay0` and `run_relay1` automation flags.
 
-## What changed
+## What ChatGPT changed
 
 - Added an ESP32 BLE GATT server using the service and characteristic UUIDs already defined by the webpage.
 - Added a compact JSON sensor notification after each existing loop cycle.
