@@ -186,7 +186,7 @@ void loop() {
       Serial.printf("Someone may be close\n");
       if (distance.RangeStatus != 4) {  // phase failures have incorrect data
           Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
-          digitalWrite(relay[1], HIGH);
+          digitalWrite(relay[1], LOW);
       } 
       else {
         Serial.println("Out of range\n");
