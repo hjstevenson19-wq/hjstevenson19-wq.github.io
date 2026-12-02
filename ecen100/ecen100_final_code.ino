@@ -1,5 +1,6 @@
 // To run this code on esp32, download the included libraries.
-// Built for Arduino IDE
+// Built in the Arduino IDE
+// Lines 4 - 48 are set up, 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
 #include <Adafruit_VL53L0X.h>
@@ -10,8 +11,6 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
-
-BluetoothSerial SerialBT;
 
 // I2C adress for VL53L0X ToF is 0x29
 Adafruit_VL53L0X lox = Adafruit_VL53L0X();
@@ -36,14 +35,16 @@ float temp = 0;
 float hum = 0;
 float read_pot = 0;
 float f = 0;
+int distance_cm = -1;
 
 // I used AI to help me identify what specific model of the photosensitive model and IRD works in order to be able to code it
 // I used the PIR sensor project to help me write the code to run the PIR sensor
 int read_ls = 0;
 int read_pir = 0;
 int run_relay0 = 1;
-int run_relay1 = 1;
-int distance_mm = -1;
+int light_mode = 1; // HIGH is auto mode
+int run_relay1 = 1; // HIGH turns on the fan
+int presence_mode = 1; // On/Off for PIR/ToF
 
 class DashboardServerCallbacks : public BLEServerCallbacks {
   void onConnect(BLEServer *server) override {
@@ -93,9 +94,51 @@ void data(){
   sensor_characteristic->notify();
 };
 
+void light_auto(run_relay0, read_ls, relay[0]) {
+   if (run_relay0 == 1) {
+     if (read_ls == 1) {
+       digitalWrite (relay[0], LOW);
+       Serial.printf("\nIt is currently dark\n");
+     }
+     else{
+       digitalWrite(relay[0], HIGH);
+       Serial.printf("It is currently bright\n");
+     }
+   } 
+   else{
+     Serial.printf("Light Sensor currently disabled");
+   }
+   return;
+}
+
+void proximity (read_pir, led, relay[1], distance) {
+  if (run_relay1 == 1) {
+    if (read_pir == 1) {
+      digitalWrite (relay[1], HIGH);
+      digitalWrite (led, HIGH);
+      Serial.printf("Someone may be close\n");
+      if (distance.RangeStatus != 4) {  // phase failures have incorrect data
+          Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
+          digitalWrite(relay[1], LOW);
+      } 
+      else {
+        Serial.println("Out of range\n");
+      }
+    }
+    else {
+      digitalWrite (relay[1], HIGH);
+      digitalWrite (led, LOW);
+      Serial.printf("Nobody is near\n");
+    }
+  }
+  else {
+    Serial.printf("Presence sensors are currently disabled");
+  }
+  return;
+}
+
 void setup() {
   Serial.begin(115200);
-  // BTStatus SerialBT.begin(const String &localName = "Hyrum's IoT", bool isInitiator = false);
 
   BLEDevice::init("Hyrum's IoT Workbench");
   BLEDevice::setMTU(185);
@@ -153,7 +196,7 @@ void loop() {
 
   VL53L0X_RangingMeasurementData_t distance;
   lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
-  distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
+  distance_cm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
 
   read_pot = analogRead(pot_pin);
 
@@ -163,45 +206,11 @@ void loop() {
   temp = dht.readTemperature();
   //read temperature in Farenhiet
   f = dht.readTemperature(true);
-  
-  if (run_relay0 == 1) {
-    if (read_ls == 1) {
-      digitalWrite (relay[0], LOW);
-      Serial.printf("\nIt is currently dark\n");
-    }
-    else{
-      digitalWrite(relay[0], HIGH);
-      Serial.printf("It is currently bright\n");
-    }
-  } 
-  else{
-    Serial.printf("Light Sensor currently disabled");
-  }
-  
-  // I want to edit the logic here so if the PIR pin reads high, it wakes up the ToF and sets an output based on ToF reading
-  if (run_relay1 == 1) {
-    if (read_pir == 1) {
-      digitalWrite (relay[1], HIGH);
-      digitalWrite (led, HIGH);
-      Serial.printf("Someone may be close\n");
-      if (distance.RangeStatus != 4) {  // phase failures have incorrect data
-          Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
-          digitalWrite(relay[1], LOW);
-      } 
-      else {
-        Serial.println("Out of range\n");
-      }
-    }
-    else {
-      digitalWrite (relay[1], HIGH);
-      digitalWrite (led, LOW);
-      Serial.printf("Nobody is near\n");
-    }
-  }
-  else {
-    Serial.printf("Presence sensors are currently disabled");
-  }
 
+  light_auto(run_relay0, read_ls, relay[0]);
+    
+  proximity (read_pir, led, relay[1], distance)
+  
   Serial.printf("Potentiometer Value: %.2f \n", read_pot);
   Serial.printf("Humidity: %.1f % \nTemperature: %1.f C | Temperature %1.f F\n\n", hum, temp, f);
 
