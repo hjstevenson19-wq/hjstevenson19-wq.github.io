@@ -1,88 +1,285 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Hyrum Stevenson</title>
-    <meta
-        name="description"
-        content="Portfolio of Hyrum Stevenson, an electrical engineering student at BYU-Idaho."
-    >
-
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 Workbench Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, system-ui, sans-serif;
+      background: #0b1220;
+      color: #e5edf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #18345f 0, #0b1220 42rem);
+    }
+    main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
+    header, .panel {
+      border: 1px solid #28405f;
+      border-radius: 1rem;
+      background: rgba(14, 27, 46, 0.9);
+      box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.25);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: 1.5rem;
+    }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 0.35rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
+    h2 { font-size: 1.15rem; }
+    .subtitle, .label { color: #9fb1c8; }
+    .subtitle { margin-bottom: 0; }
+    button, select {
+      min-height: 2.75rem;
+      border: 1px solid #4e73a1;
+      border-radius: 0.7rem;
+      padding: 0.65rem 1rem;
+      background: #17365f;
+      color: #f5f9ff;
+      font: inherit;
+      font-weight: 700;
+    }
+    button { cursor: pointer; }
+    button:hover:not(:disabled) { background: #214c83; }
+    button:disabled { cursor: not-allowed; opacity: 0.45; }
+    button.danger { background: #6a2631; border-color: #b65665; }
+    .connection {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 1.25rem 0;
+      padding: 1rem 1.25rem;
+    }
+    .status { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; }
+    .status::before {
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      background: #ef6672;
+      content: "";
+    }
+    .status.connected::before { background: #49d692; }
+    .toolbar { display: flex; align-items: center; gap: 0.75rem; }
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: 1rem;
+    }
+    .sensor-card, .relay-card {
+      padding: 1.25rem;
+      border: 1px solid #28405f;
+      border-radius: 0.9rem;
+      background: rgba(14, 27, 46, 0.9);
+    }
+    .sensor-card .value {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 1.7rem;
+      font-weight: 750;
+    }
+    .controls { margin-top: 1.25rem; padding: 1.25rem; }
+    .relay-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: 1rem;
+    }
+    .relay-card button { width: 100%; margin-top: 0.75rem; }
+    .relay-card p { margin-bottom: 0; }
+    #message { min-height: 1.5rem; margin: 1rem 0 0; color: #a9c9f4; }
+    @media (max-width: 42rem) {
+      main { padding: 1rem 0; }
+      header { align-items: flex-start; flex-direction: column; }
+      #connectButton { width: 100%; }
+    }
+  </style>
 </head>
-
 <body>
-    <header class="site-header">
-        <nav class="nav container">
-            <a class="brand" href="/">Hyrum Stevenson</a>
-
-            <div class="nav-links">
-                <a href="#about">About</a>
-                <a href="#achievements">Achievements</a>
-                <a href="#projects">Projects</a>
-            </div>
-        </nav>
+  <main>
+    <header>
+      <div>
+        <h1>Workbench Monitor</h1>
+        <p class="subtitle">Live ESP32 sensor data and relay automation controls</p>
+      </div>
+      <button id="connectButton" type="button">Connect to ESP32</button>
     </header>
 
-    <main>
-        <section id="about" class="section container">
-            <p class="eyebrow">Electrical Engineering Student</p>
+    <section class="panel connection" aria-label="Connection controls">
+      <p id="status" class="status" role="status">Disconnected</p>
+      <div class="toolbar">
+        <label for="temperatureUnit">Temperature</label>
+        <select id="temperatureUnit">
+          <option value="c">Celsius (°C)</option>
+          <option value="f">Fahrenheit (°F)</option>
+        </select>
+      </div>
+    </section>
 
-            <h1>About Me</h1>
+    <section class="sensor-grid" aria-label="Sensor readings">
+      <article class="sensor-card"><span class="label">Temperature</span><span id="temperatureValue" class="value">--</span></article>
+      <article class="sensor-card"><span class="label">Humidity</span><span id="humidityValue" class="value">--</span></article>
+      <article class="sensor-card"><span class="label">Light</span><span id="lightValue" class="value">--</span></article>
+      <article class="sensor-card"><span class="label">Motion</span><span id="motionValue" class="value">--</span></article>
+      <article class="sensor-card"><span class="label">Distance</span><span id="distanceValue" class="value">--</span></article>
+      <article class="sensor-card"><span class="label">Potentiometer</span><span id="potentiometerValue" class="value">--</span></article>
+    </section>
 
-            <p class="hero-copy">
-                I am currently studying electrical engineering at Brigham Young
-                University–Idaho and am a member of the BYU-Idaho Formula SAE
-                electric team. I was born while my father was in university,
-                which helped me develop a love for study and hard work.
-            </p>
+    <section class="panel controls" aria-labelledby="relayHeading">
+      <h2 id="relayHeading">Relay automation</h2>
+      <div class="relay-grid">
+        <article class="relay-card">
+          <strong>Relay 0 · Light automation</strong>
+          <p>Status: <span id="relay0Status">--</span></p>
+          <button id="relay0Button" type="button" disabled>Toggle Relay 0</button>
+        </article>
+        <article class="relay-card">
+          <strong>Relay 1 · Presence automation</strong>
+          <p>Status: <span id="relay1Status">--</span></p>
+          <button id="relay1Button" type="button" disabled>Toggle Relay 1</button>
+        </article>
+      </div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </section>
+  </main>
 
-            <p class=="hero-cop">
-                I have always had a passion for STEM, particularly physics and
-                electricity. I ultimately decided on electrical engineering
-                because it aligns with my interests and gives me the opportunity
-                to help build things. Outside of school, I am an amateur radio
-                operator—KO6PUW—and enjoy skateboarding and playing the piano.
-            </p>
-        </section>
+  <script>
+    const SERVICE_UUID = "3ff2cc31-1d89-4f95-8f77-2153875a92a2";
+    const SENSOR_UUID = "be8a533f-24a5-4d11-9765-03299dea1b00";
+    const COMMAND_UUID = "25f7e02b-64e4-4ca3-ab6c-b32aed2e8c04";
 
-        <section id="achievements" class="section container">
-            <h2>Major Life Achievements</h2>
+    let device = null;
+    let sensorCharacteristic = null;
+    let commandCharacteristic = null;
+    let latestData = null;
 
-            <ul>
-                <li>Graduated from Academy of the Canyons Middle College High School — 2024</li>
-                <li>Served in the Chile Concepción Mission — 2024–2026</li>
-            </ul>
-        </section>
+    const elements = {
+      connect: document.getElementById("connectButton"),
+      status: document.getElementById("status"),
+      unit: document.getElementById("temperatureUnit"),
+      temperature: document.getElementById("temperatureValue"),
+      humidity: document.getElementById("humidityValue"),
+      light: document.getElementById("lightValue"),
+      motion: document.getElementById("motionValue"),
+      distance: document.getElementById("distanceValue"),
+      potentiometer: document.getElementById("potentiometerValue"),
+      relay0Status: document.getElementById("relay0Status"),
+      relay1Status: document.getElementById("relay1Status"),
+      relay0Button: document.getElementById("relay0Button"),
+      relay1Button: document.getElementById("relay1Button"),
+      message: document.getElementById("message")
+    };
 
-        <section id="projects" class="section container">
-            <h2>Projects</h2>
+    elements.connect.addEventListener("click", connect);
+    elements.unit.addEventListener("change", renderData);
+    elements.relay0Button.addEventListener("click", () => sendCommand("TOGGLE_RELAY0", 0));
+    elements.relay1Button.addEventListener("click", () => sendCommand("TOGGLE_RELAY1", 1));
 
-            <article class="surface project-card">
-                <div class="project-body">
-                    <h3>ECEN 100 Final Project</h3>
+    async function connect() {
+      if (!navigator.bluetooth) {
+        setStatus("Web Bluetooth is not supported in this browser", false);
+        return;
+      }
+      elements.connect.disabled = true;
+      setStatus("Searching for ESP32…", false);
+      elements.message.textContent = "";
+      try {
+        device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
+        device.addEventListener("gattserverdisconnected", handleDisconnect);
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        sensorCharacteristic = await service.getCharacteristic(SENSOR_UUID);
+        commandCharacteristic = await service.getCharacteristic(COMMAND_UUID);
+        await sensorCharacteristic.startNotifications();
+        sensorCharacteristic.addEventListener("characteristicvaluechanged", handleSensorNotification);
+        setStatus(`Connected to ${device.name || "ESP32"}`, true);
+        setControlsEnabled(true);
+        elements.connect.textContent = "Connected";
+      } catch (error) {
+        console.error(error);
+        handleDisconnect();
+        setStatus(error.name === "NotFoundError" ? "Connection cancelled" : "Connection failed", false);
+      } finally {
+        if (!device?.gatt?.connected) elements.connect.disabled = false;
+      }
+    }
 
-                    <p>
-                        An IoT project using the ESP32 created for my introductory electrical engineering course.
-                    </p>
-                    
-                    <a class="project-link" href="ECEN_100_Final_Project_HS/index.html">
-                        View Project Page →
-                    </a>
-                    <a class="project-link" href="website/ble_demo.html">
-                        ESP32 BLE Demo Page →
-                    </a>
+    function handleSensorNotification(event) {
+      try {
+        latestData = JSON.parse(new TextDecoder().decode(event.target.value));
+        renderData();
+        elements.message.textContent = `Last update: ${new Date().toLocaleTimeString()}`;
+      } catch (error) {
+        console.error("Invalid sensor payload", error);
+        elements.message.textContent = "Received an invalid sensor update.";
+      }
+    }
 
-                </div>
-            </article>
-        </section>
-    </main>
+    function renderData() {
+      if (!latestData) return;
+      const useFahrenheit = elements.unit.value === "f";
+      const temperature = useFahrenheit ? latestData.f : latestData.t;
+      elements.temperature.textContent = temperature == null
+        ? "Unavailable"
+        : `${Number(temperature).toFixed(1)} °${useFahrenheit ? "F" : "C"}`;
+      elements.humidity.textContent = latestData.h == null ? "Unavailable" : `${Number(latestData.h).toFixed(1)} %`;
+      elements.light.textContent = Number(latestData.l) === 1 ? "Dark" : "Bright";
+      elements.motion.textContent = Number(latestData.m) === 1 ? "Detected" : "Clear";
+      elements.distance.textContent = Number(latestData.d) < 0 ? "Out of range" : `${latestData.d} mm`;
+      elements.potentiometer.textContent = latestData.p ?? "--";
+      renderRelay(0, Number(latestData.r0) === 1);
+      renderRelay(1, Number(latestData.r1) === 1);
+    }
 
-    <footer class="site-footer container">
-        <p>© 2026 Hyrum Stevenson</p>
-    </footer>
+    function renderRelay(index, enabled) {
+      const status = elements[`relay${index}Status`];
+      const button = elements[`relay${index}Button`];
+      status.textContent = enabled ? "Enabled" : "Disabled";
+      button.textContent = enabled ? `Disable Relay ${index}` : `Enable Relay ${index}`;
+      button.classList.toggle("danger", enabled);
+    }
+
+    async function sendCommand(command, relayIndex) {
+      if (!commandCharacteristic || !device?.gatt?.connected) {
+        elements.message.textContent = "Connect to the ESP32 before sending controls.";
+        return;
+      }
+      const button = elements[`relay${relayIndex}Button`];
+      button.disabled = true;
+      try {
+        await commandCharacteristic.writeValueWithResponse(new TextEncoder().encode(command));
+        elements.message.textContent = `Relay ${relayIndex} toggle sent.`;
+      } catch (error) {
+        console.error(error);
+        elements.message.textContent = `Relay ${relayIndex} command failed.`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function setStatus(text, connected) {
+      elements.status.textContent = text;
+      elements.status.classList.toggle("connected", connected);
+    }
+    function setControlsEnabled(enabled) {
+      elements.relay0Button.disabled = !enabled;
+      elements.relay1Button.disabled = !enabled;
+    }
+    function handleDisconnect() {
+      sensorCharacteristic = null;
+      commandCharacteristic = null;
+      setControlsEnabled(false);
+      setStatus("Disconnected", false);
+      elements.connect.disabled = false;
+      elements.connect.textContent = "Reconnect to ESP32";
+    }
+  </script>
 </body>
 </html>
