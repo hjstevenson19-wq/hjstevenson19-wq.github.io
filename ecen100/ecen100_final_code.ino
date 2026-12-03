@@ -12,6 +12,9 @@
 #include <BLEUtils.h>
 #include <BLE2902.h>
 
+void light_auto();
+void proximity();
+
 // I2C adress for VL53L0X ToF is 0x29
 Adafruit_VL53L0X lox = Adafruit_VL53L0X();
 #define DHTTYPE DHT22
@@ -94,7 +97,7 @@ void data(){
   sensor_characteristic->notify();
 };
 
-void light_auto(run_relay0, read_ls, relay[0]) {
+void light_auto() {
    if (run_relay0 == 1) {
      if (read_ls == 1) {
        digitalWrite (relay[0], LOW);
@@ -108,17 +111,16 @@ void light_auto(run_relay0, read_ls, relay[0]) {
    else{
      Serial.printf("Light Sensor currently disabled");
    }
-   return;
 }
 
-void proximity (read_pir, led, relay[1], distance) {
+void proximity (distance.RangeStatus, distance.RangeMilliMeter) {
   if (run_relay1 == 1) {
     if (read_pir == 1) {
       digitalWrite (relay[1], HIGH);
       digitalWrite (led, HIGH);
       Serial.printf("Someone may be close\n");
       if (distance.RangeStatus != 4) {  // phase failures have incorrect data
-          Serial.print("Distance (mm): \n"); Serial.println(distance.RangeMilliMeter);
+          Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
           digitalWrite(relay[1], LOW);
       } 
       else {
@@ -134,7 +136,6 @@ void proximity (read_pir, led, relay[1], distance) {
   else {
     Serial.printf("Presence sensors are currently disabled");
   }
-  return;
 }
 
 void setup() {
@@ -207,9 +208,9 @@ void loop() {
   //read temperature in Farenhiet
   f = dht.readTemperature(true);
 
-  light_auto(run_relay0, read_ls, relay[0]);
+  light_auto(); // run_relay0, read_ls, relay[0]
     
-  proximity (read_pir, led, relay[1], distance)
+  proximity(distance.RangeStatus, distance.RangeMilliMeter); // read_pir, led, relay[1], distance_mm
   
   Serial.printf("Potentiometer Value: %.2f \n", read_pot);
   Serial.printf("Humidity: %.1f % \nTemperature: %1.f C | Temperature %1.f F\n\n", hum, temp, f);
