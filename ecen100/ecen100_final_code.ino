@@ -35,7 +35,7 @@ float temp = 0;
 float hum = 0;
 float read_pot = 0;
 float f = 0;
-int distance_cm = -1;
+int distance_mm = -1;
 
 // I used AI to help me identify what specific model of the photosensitive model and IRD works in order to be able to code it
 // I used the PIR sensor project to help me write the code to run the PIR sensor
@@ -118,7 +118,7 @@ void proximity (read_pir, led, relay[1], distance) {
       digitalWrite (led, HIGH);
       Serial.printf("Someone may be close\n");
       if (distance.RangeStatus != 4) {  // phase failures have incorrect data
-          Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
+          Serial.print("Distance (mm): \n"); Serial.println(distance.RangeMilliMeter);
           digitalWrite(relay[1], LOW);
       } 
       else {
@@ -196,7 +196,7 @@ void loop() {
 
   VL53L0X_RangingMeasurementData_t distance;
   lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
-  distance_cm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
+  distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
 
   read_pot = analogRead(pot_pin);
 
