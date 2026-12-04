@@ -113,7 +113,11 @@ void light_auto() {
    }
 }
 
-void proximity (distance.RangeStatus, distance.RangeMilliMeter) {
+void proximity () {
+  VL53L0X_RangingMeasurementData_t distance;
+  lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
+  distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
+  
   if (run_relay1 == 1) {
     if (read_pir == 1) {
       digitalWrite (relay[1], HIGH);
@@ -194,11 +198,6 @@ void setup() {
 void loop() {
   read_ls = digitalRead(lm_ls_pin);
   read_pir = digitalRead(pir_pin);
-
-  VL53L0X_RangingMeasurementData_t distance;
-  lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
-  distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
-
   read_pot = analogRead(pot_pin);
 
   // Read humidity
@@ -209,8 +208,7 @@ void loop() {
   f = dht.readTemperature(true);
 
   light_auto(); // run_relay0, read_ls, relay[0]
-    
-  proximity(distance.RangeStatus, distance.RangeMilliMeter); // read_pir, led, relay[1], distance_mm
+  proximity(); // read_pir, led, relay[1], distance_mm
   
   Serial.printf("Potentiometer Value: %.2f \n", read_pot);
   Serial.printf("Humidity: %.1f % \nTemperature: %1.f C | Temperature %1.f F\n\n", hum, temp, f);
