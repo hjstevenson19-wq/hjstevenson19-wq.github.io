@@ -1,11 +1,15 @@
-// To run this code on esp32, download the included libraries.
-// Built in the Arduino IDE
-// Lines 4 - 48 are set up, 
-#include <Adafruit_GFX.h>
-#include <Adafruit_ST7789.h>
-#include <Adafruit_VL53L0X.h>
+/* To run this code on esp32, download the included libraries.
+Built in the Arduino IDE
+Lines 8 - 52 are pin and variable set up,
+Lines 55 - 156 set up functions
+Past 156 are the standard set up and loop function from arduino ide
+A few of the libraries do not match the standard library name
+This is because I ran a PowerRename automation on the folder where my arduino files are held changing a few library names
+To run on a different device, update the library names */
+
+#include <Adafruit_Vl53l0x.h> // Does not match standard
 #include <SPI.h>
-#include <DHT.h>
+#include <Dht.h> // Does not match standard
 #include <BluetoothSerial.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -108,7 +112,7 @@ void light_auto() {
        Serial.printf("It is currently bright\n");
      }
    } 
-   else if (run_relay == 1) {
+   else if (run_relay1 == 1) {
      digitalWrite (relay[0], LOW);
    }
   else{
@@ -216,8 +220,9 @@ void loop() {
   //read temperature in Farenhiet
   f = dht.readTemperature(true);
 
-  light_auto(); // run_relay0, read_ls, relay[0]
-  proximity(); // read_pir, led, relay[1], distance_mm
+  light_auto(); // run_relay0, read_ls, relay[0], currently an yellow LED, to be lamp
+  proximity(); // read_pir, led, distance_mm
+  speaker(); // relay[1] to be fan
   
   Serial.printf("Potentiometer Value: %.2f \n", read_pot);
   Serial.printf("Humidity: %.1f % \nTemperature: %1.f C | Temperature %1.f F\n\n", hum, temp, f);
