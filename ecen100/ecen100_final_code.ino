@@ -18,12 +18,12 @@ void proximity();
 // I2C adress for VL53L0X ToF is 0x29
 Adafruit_VL53L0X lox = Adafruit_VL53L0X();
 #define DHTTYPE DHT22
-#define DHTPIN 32
+#define DHTPIN 33
 DHT dht(DHTPIN, DHTTYPE); // DHT setup sourced from Weather Station project doc. 
-const int pir_pin = 33;
-const int lm_ls_pin = 26;
+const int pir_pin = 32;
+const int lm_ls_pin = 25;
 const int led = 13;
-const int relay[2] = {25, 27};
+const int relay[2] = {26, 27};
 const int pot_pin = 34;
 
 #define SERVICE_UUID "3ff2cc31-1d89-4f95-8f77-2153875a92a2"
@@ -44,10 +44,10 @@ int distance_mm = -1;
 // I used the PIR sensor project to help me write the code to run the PIR sensor
 int read_ls = 0;
 int read_pir = 0;
-int run_relay0 = 1;
+int run_relay0 = 0; // HIGH turns on the light when ligh_mode is LOW. 
 int light_mode = 1; // HIGH is auto mode
-int run_relay1 = 1; // HIGH turns on the fan
-int presence_mode = 1; // On/Off for PIR/ToF
+int run_relay1 = 0; // HIGH turns on the speaker, should be LOW by defalt (Will be the fan once I upgrade the project)
+int presence_mode = 1; // On/Off for PIR/ToF to turn on light
 
 class DashboardServerCallbacks : public BLEServerCallbacks {
   void onConnect(BLEServer *server) override {
@@ -98,7 +98,7 @@ void data(){
 };
 
 void light_auto() {
-   if (run_relay0 == 1) {
+   if (light_mode == 1) {
      if (read_ls == 1) {
        digitalWrite (relay[0], LOW);
        Serial.printf("\nIt is currently dark\n");
@@ -108,37 +108,47 @@ void light_auto() {
        Serial.printf("It is currently bright\n");
      }
    } 
-   else{
-     Serial.printf("Light Sensor currently disabled");
+   else if (run_relay == 1) {
+     digitalWrite (relay[0], LOW);
    }
+  else{
+     digitalWrite(relay[0], HIGH);
+  }
 }
 
 void proximity () {
-  VL53L0X_RangingMeasurementData_t distance;
-  lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
-  distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
-  
-  if (run_relay1 == 1) {
+  if (presence_mode == 1) {
+    read_pir = digitalRead(pir_pin);
+    VL53L0X_RangingMeasurementData_t distance;
+    lox.rangingTest(&distance, false); // pass in 'true' to get debug data printout!
+    distance_mm = distance.RangeStatus != 4 ? distance.RangeMilliMeter : -1;
     if (read_pir == 1) {
-      digitalWrite (relay[1], HIGH);
       digitalWrite (led, HIGH);
-      Serial.printf("Someone may be close\n");
       if (distance.RangeStatus != 4) {  // phase failures have incorrect data
-          Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
-          digitalWrite(relay[1], LOW);
-      } 
+        Serial.print("Distance (cm): \n"); Serial.println(distance.RangeMilliMeter);
+        Serial.printf("Someone is close\n");
+      }
       else {
         Serial.println("Out of range\n");
+        Serial.printf("Someone may be close\n");
       }
     }
     else {
-      digitalWrite (relay[1], HIGH);
       digitalWrite (led, LOW);
       Serial.printf("Nobody is near\n");
     }
   }
   else {
     Serial.printf("Presence sensors are currently disabled");
+  }
+}
+
+void speaker () {
+  if (run_relay1 == 1){
+    digitalWrite (relay[1], LOW);
+  }
+  else {
+    digitalWrite (run_relay1, HIGH);
   }
 }
 
@@ -197,7 +207,6 @@ void setup() {
 
 void loop() {
   read_ls = digitalRead(lm_ls_pin);
-  read_pir = digitalRead(pir_pin);
   read_pot = analogRead(pot_pin);
 
   // Read humidity
