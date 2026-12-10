@@ -3,13 +3,11 @@ Built in the Arduino IDE
 Lines 8 - 52 are pin and variable set up,
 Lines 55 - 156 set up functions
 Past 156 are the standard set up and loop function from arduino ide
-A few of the libraries do not match the standard library name
-This is because I ran a PowerRename automation on the folder where my arduino files are held changing a few library names
-To run on a different device, update the library names */
+Library include names use their standard Arduino casing so the sketch compiles across operating systems. */
 
-#include <Adafruit_Vl53l0x.h> // Does not match standard
+#include <Adafruit_VL53L0X.h>
 #include <SPI.h>
-#include <Dht.h> // Does not match standard
+#include <DHT.h>
 #include <BluetoothSerial.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -18,6 +16,7 @@ To run on a different device, update the library names */
 
 void light_auto();
 void proximity();
+void speaker();
 
 // I2C adress for VL53L0X ToF is 0x29
 Adafruit_VL53L0X lox = Adafruit_VL53L0X();
@@ -75,6 +74,9 @@ class DashboardCommandCallbacks : public BLECharacteristicCallbacks {
     else if (command == "TOGGLE_RELAY1") {
       run_relay1 = !run_relay1;
     }
+    else if (command == "TOGGLE_LIGHT_MODE") {
+      light_mode = !light_mode;
+    }
   }
 };
 
@@ -95,7 +97,8 @@ void data(){
                    ",\"d\":" + String(distance_mm) +
                    ",\"p\":" + String(read_pot, 0) +
                    ",\"r0\":" + String(run_relay0) +
-                   ",\"r1\":" + String(run_relay1) + "}";
+                   ",\"r1\":" + String(run_relay1) +
+                   ",\"lm\":" + String(light_mode) + "}";
 
   sensor_characteristic->setValue(payload.c_str());
   sensor_characteristic->notify();
@@ -112,7 +115,7 @@ void light_auto() {
        Serial.printf("It is currently bright\n");
      }
    } 
-   else if (run_relay1 == 1) {
+   else if (run_relay0 == 1) {
      digitalWrite (relay[0], LOW);
    }
   else{
@@ -152,7 +155,7 @@ void speaker () {
     digitalWrite (relay[1], LOW);
   }
   else {
-    digitalWrite (run_relay1, HIGH);
+    digitalWrite (relay[1], HIGH);
   }
 }
 

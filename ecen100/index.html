@@ -4,152 +4,278 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ESP32 Workbench Dashboard</title>
+  <meta name="description" content="Live sensor data and controls for Hyrum Stevenson's ESP32 workbench monitor.">
+  <link rel="stylesheet" href="../style.css">
   <style>
-    :root {
-      color-scheme: dark;
-      font-family: Inter, system-ui, sans-serif;
-      background: #0b1220;
-      color: #e5edf8;
+    .dashboard-main {
+      width: min(calc(100% - 2rem), var(--max-width));
+      margin-inline: auto;
+      padding-block: 3rem 5rem;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #18345f 0, #0b1220 42rem);
-    }
-    main { width: min(70rem, calc(100% - 2rem)); margin: 0 auto; padding: 3rem 0; }
-    header, .panel {
-      border: 1px solid #28405f;
-      border-radius: 1rem;
-      background: rgba(14, 27, 46, 0.9);
-      box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.25);
-    }
-    header {
+
+    .dashboard-hero {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.5rem;
-      padding: 1.5rem;
+      gap: 2rem;
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      background:
+        linear-gradient(135deg, rgb(255 255 255 / 96%), rgb(230 243 255 / 88%));
     }
-    h1, h2, p { margin-top: 0; }
-    h1 { margin-bottom: 0.35rem; font-size: clamp(1.6rem, 4vw, 2.4rem); }
-    h2 { font-size: 1.15rem; }
-    .subtitle, .label { color: #9fb1c8; }
-    .subtitle { margin-bottom: 0; }
-    button, select {
-      min-height: 2.75rem;
-      border: 1px solid #4e73a1;
-      border-radius: 0.7rem;
-      padding: 0.65rem 1rem;
-      background: #17365f;
-      color: #f5f9ff;
+
+    .dashboard-hero h1 {
+      max-width: none;
+      font-size: clamp(2.25rem, 6vw, 4.25rem);
+    }
+
+    .dashboard-hero .hero-copy {
+      margin-top: 0.75rem;
+      font-size: 1.05rem;
+    }
+
+    button.button {
+      cursor: pointer;
       font: inherit;
-      font-weight: 700;
     }
-    button { cursor: pointer; }
-    button:hover:not(:disabled) { background: #214c83; }
-    button:disabled { cursor: not-allowed; opacity: 0.45; }
-    button.danger { background: #6a2631; border-color: #b65665; }
-    .connection {
+
+    button.button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+      transform: none;
+    }
+
+    .connection-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      margin: 1.25rem 0;
+      margin-block: 1rem;
       padding: 1rem 1.25rem;
     }
-    .status { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; }
-    .status::before {
+
+    .connection-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .connection-status::before {
       width: 0.7rem;
       height: 0.7rem;
       border-radius: 50%;
-      background: #ef6672;
+      background: var(--rose);
       content: "";
+      box-shadow: 0 0 0 0.25rem rgb(215 121 141 / 14%);
     }
-    .status.connected::before { background: #49d692; }
-    .toolbar { display: flex; align-items: center; gap: 0.75rem; }
-    .sensor-grid {
+
+    .connection-status.connected::before {
+      background: var(--sky);
+      box-shadow: 0 0 0 0.25rem rgb(90 169 230 / 16%);
+    }
+
+    .unit-control {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .unit-control select {
+      min-height: 2.6rem;
+      padding: 0.45rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .dashboard-section {
+      padding-top: 2.5rem;
+    }
+
+    .dashboard-section .section-heading {
+      margin-bottom: 1.25rem;
+    }
+
+    .dashboard-section .section-heading h2 {
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+    }
+
+    .sensor-grid,
+    .control-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
     }
-    .sensor-card, .relay-card {
-      padding: 1.25rem;
-      border: 1px solid #28405f;
-      border-radius: 0.9rem;
-      background: rgba(14, 27, 46, 0.9);
+
+    .sensor-card,
+    .control-card {
+      padding: 1.4rem;
     }
-    .sensor-card .value {
+
+    .sensor-label,
+    .control-description {
+      color: var(--muted);
+    }
+
+    .sensor-value {
       display: block;
-      margin-top: 0.4rem;
-      font-size: 1.7rem;
-      font-weight: 750;
+      margin-top: 0.35rem;
+      color: var(--text);
+      font-size: clamp(1.45rem, 4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
     }
-    .controls { margin-top: 1.25rem; padding: 1.25rem; }
-    .relay-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      gap: 1rem;
+
+    .control-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.8rem;
     }
-    .relay-card button { width: 100%; margin-top: 0.75rem; }
-    .relay-card p { margin-bottom: 0; }
-    #message { min-height: 1.5rem; margin: 1rem 0 0; color: #a9c9f4; }
-    @media (max-width: 42rem) {
-      main { padding: 1rem 0; }
-      header { align-items: flex-start; flex-direction: column; }
-      #connectButton { width: 100%; }
+
+    .control-card h3,
+    .control-card p {
+      margin: 0;
+    }
+
+    .control-status {
+      display: inline-flex;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: var(--sky-pale);
+      color: var(--sky-deep);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .control-card .button {
+      width: 100%;
+      margin-top: auto;
+    }
+
+    .dashboard-message {
+      min-height: 1.6rem;
+      margin: 1rem 0 0;
+      color: var(--sky-deep);
+      font-weight: 700;
+    }
+
+    @media (max-width: 780px) {
+      .dashboard-hero {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .dashboard-hero .button {
+        width: 100%;
+      }
+
+      .sensor-grid,
+      .control-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .sensor-grid,
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-  <main>
-    <header>
-      <div>
-        <h1>Workbench Monitor</h1>
-        <p class="subtitle">Live ESP32 sensor data and relay automation controls</p>
-        <a class="subtitle" href="../index.html">Home Page</a>
+  <header class="site-header">
+    <nav class="nav container">
+      <a class="brand" href="../index.html"><span class="brand-mark">HS</span>Hyrum Stevenson</a>
+      <div class="nav-links">
+        <a href="../index.html">Home</a>
+        <a href="project_info.html">Project details</a>
       </div>
-      <button id="connectButton" type="button">Connect to ESP32</button>
-    </header>
+    </nav>
+  </header>
 
-    <section class="panel connection" aria-label="Connection controls">
-      <p id="status" class="status" role="status">Disconnected</p>
-      <div class="toolbar">
-        <label for="temperatureUnit">Temperature</label>
+  <main class="dashboard-main">
+    <section class="dashboard-hero surface">
+      <div>
+        <p class="eyebrow">ECEN 100 Final Project</p>
+        <h1>Workbench Monitor</h1>
+        <p class="hero-copy">Live ESP32 sensor readings, light controls, and speaker control over Bluetooth.</p>
+      </div>
+      <button id="connectButton" class="button button-primary" type="button">Connect to ESP32</button>
+    </section>
+
+    <section class="connection-bar surface" aria-label="Connection and temperature settings">
+      <p id="status" class="connection-status" role="status">Disconnected</p>
+      <label class="unit-control" for="temperatureUnit">
+        Temperature
         <select id="temperatureUnit">
           <option value="c">Celsius (°C)</option>
           <option value="f">Fahrenheit (°F)</option>
         </select>
+      </label>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="sensorHeading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Live data</p>
+          <h2 id="sensorHeading">Sensor readings</h2>
+        </div>
+      </div>
+      <div class="sensor-grid">
+        <article class="sensor-card surface"><span class="sensor-label">Temperature</span><span id="temperatureValue" class="sensor-value">--</span></article>
+        <article class="sensor-card surface"><span class="sensor-label">Humidity</span><span id="humidityValue" class="sensor-value">--</span></article>
+        <article class="sensor-card surface"><span class="sensor-label">Light</span><span id="lightValue" class="sensor-value">--</span></article>
+        <article class="sensor-card surface"><span class="sensor-label">Motion</span><span id="motionValue" class="sensor-value">--</span></article>
+        <article class="sensor-card surface"><span class="sensor-label">Distance</span><span id="distanceValue" class="sensor-value">--</span></article>
+        <article class="sensor-card surface"><span class="sensor-label">Potentiometer</span><span id="potentiometerValue" class="sensor-value">--</span></article>
       </div>
     </section>
 
-    <section class="sensor-grid" aria-label="Sensor readings">
-      <article class="sensor-card"><span class="label">Temperature</span><span id="temperatureValue" class="value">--</span></article>
-      <article class="sensor-card"><span class="label">Humidity</span><span id="humidityValue" class="value">--</span></article>
-      <article class="sensor-card"><span class="label">Light</span><span id="lightValue" class="value">--</span></article>
-      <article class="sensor-card"><span class="label">Motion</span><span id="motionValue" class="value">--</span></article>
-      <article class="sensor-card"><span class="label">Distance</span><span id="distanceValue" class="value">--</span></article>
-      <article class="sensor-card"><span class="label">Potentiometer</span><span id="potentiometerValue" class="value">--</span></article>
-    </section>
-
-    <section class="panel controls" aria-labelledby="relayHeading">
-      <h2 id="relayHeading">Relay automation</h2>
-      <div class="relay-grid">
-        <article class="relay-card">
-          <strong>Relay 0 · Light automation</strong>
-          <p>Status: <span id="relay0Status">--</span></p>
-          <button id="relay0Button" type="button" disabled>Toggle Relay 0</button>
+    <section class="dashboard-section" aria-labelledby="controlHeading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Remote control</p>
+          <h2 id="controlHeading">Workbench controls</h2>
+        </div>
+      </div>
+      <div class="control-grid">
+        <article class="control-card surface">
+          <h3>Light mode</h3>
+          <p class="control-description">Switch between automatic light-sensor control and manual control.</p>
+          <span id="lightModeStatus" class="control-status">--</span>
+          <button id="lightModeButton" class="button button-secondary" type="button" disabled>Change light mode</button>
         </article>
-        <article class="relay-card">
-          <strong>Relay 1 · Presence automation</strong>
-          <p>Status: <span id="relay1Status">--</span></p>
-          <button id="relay1Button" type="button" disabled>Toggle Relay 1</button>
+
+        <article class="control-card surface">
+          <h3>Manual light</h3>
+          <p class="control-description">Turn the workbench light on or off while manual mode is active.</p>
+          <span id="manualLightStatus" class="control-status">--</span>
+          <button id="manualLightButton" class="button button-secondary" type="button" disabled>Toggle light</button>
+        </article>
+
+        <article class="control-card surface">
+          <h3>Speaker</h3>
+          <p class="control-description">Turn the workbench speaker on or off.</p>
+          <span id="speakerStatus" class="control-status">--</span>
+          <button id="speakerButton" class="button button-secondary" type="button" disabled>Toggle speaker</button>
         </article>
       </div>
-      <p id="message" role="status" aria-live="polite"></p>
+      <p id="message" class="dashboard-message" role="status" aria-live="polite"></p>
     </section>
   </main>
+
+  <footer class="site-footer container">
+    <p>© 2026 Hyrum Stevenson</p>
+  </footer>
 
   <script>
     const SERVICE_UUID = "3ff2cc31-1d89-4f95-8f77-2153875a92a2";
@@ -171,44 +297,54 @@
       motion: document.getElementById("motionValue"),
       distance: document.getElementById("distanceValue"),
       potentiometer: document.getElementById("potentiometerValue"),
-      relay0Status: document.getElementById("relay0Status"),
-      relay1Status: document.getElementById("relay1Status"),
-      relay0Button: document.getElementById("relay0Button"),
-      relay1Button: document.getElementById("relay1Button"),
+      lightModeStatus: document.getElementById("lightModeStatus"),
+      lightModeButton: document.getElementById("lightModeButton"),
+      manualLightStatus: document.getElementById("manualLightStatus"),
+      manualLightButton: document.getElementById("manualLightButton"),
+      speakerStatus: document.getElementById("speakerStatus"),
+      speakerButton: document.getElementById("speakerButton"),
       message: document.getElementById("message")
     };
 
     elements.connect.addEventListener("click", connect);
     elements.unit.addEventListener("change", renderData);
-    elements.relay0Button.addEventListener("click", () => sendCommand("TOGGLE_RELAY0", 0));
-    elements.relay1Button.addEventListener("click", () => sendCommand("TOGGLE_RELAY1", 1));
+    elements.lightModeButton.addEventListener("click", () => sendCommand("TOGGLE_LIGHT_MODE", elements.lightModeButton, "Light mode"));
+    elements.manualLightButton.addEventListener("click", () => sendCommand("TOGGLE_RELAY0", elements.manualLightButton, "Manual light"));
+    elements.speakerButton.addEventListener("click", () => sendCommand("TOGGLE_RELAY1", elements.speakerButton, "Speaker"));
 
     async function connect() {
       if (!navigator.bluetooth) {
         setStatus("Web Bluetooth is not supported in this browser", false);
         return;
       }
+
       elements.connect.disabled = true;
       setStatus("Searching for ESP32…", false);
       elements.message.textContent = "";
+
       try {
-        device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [SERVICE_UUID] }]
+        });
         device.addEventListener("gattserverdisconnected", handleDisconnect);
+
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
         sensorCharacteristic = await service.getCharacteristic(SENSOR_UUID);
         commandCharacteristic = await service.getCharacteristic(COMMAND_UUID);
+
         await sensorCharacteristic.startNotifications();
         sensorCharacteristic.addEventListener("characteristicvaluechanged", handleSensorNotification);
+
         setStatus(`Connected to ${device.name || "ESP32"}`, true);
-        setControlsEnabled(true);
         elements.connect.textContent = "Connected";
+        renderControls();
       } catch (error) {
         console.error(error);
         handleDisconnect();
         setStatus(error.name === "NotFoundError" ? "Connection cancelled" : "Connection failed", false);
       } finally {
-        if (!device?.gatt?.connected) elements.connect.disabled = false;
+        if (!isConnected()) elements.connect.disabled = false;
       }
     }
 
@@ -225,6 +361,7 @@
 
     function renderData() {
       if (!latestData) return;
+
       const useFahrenheit = elements.unit.value === "f";
       const temperature = useFahrenheit ? latestData.f : latestData.t;
       elements.temperature.textContent = temperature == null
@@ -235,51 +372,73 @@
       elements.motion.textContent = Number(latestData.m) === 1 ? "Detected" : "Clear";
       elements.distance.textContent = Number(latestData.d) < 0 ? "Out of range" : `${latestData.d} mm`;
       elements.potentiometer.textContent = latestData.p ?? "--";
-      renderRelay(0, Number(latestData.r0) === 1);
-      renderRelay(1, Number(latestData.r1) === 1);
+      renderControls();
     }
 
-    function renderRelay(index, enabled) {
-      const status = elements[`relay${index}Status`];
-      const button = elements[`relay${index}Button`];
-      status.textContent = enabled ? "Enabled" : "Disabled";
-      button.textContent = enabled ? `Disable Relay ${index}` : `Enable Relay ${index}`;
-      button.classList.toggle("danger", enabled);
+    function renderControls() {
+      const connected = isConnected();
+      const hasData = latestData !== null;
+      const autoMode = hasData && Number(latestData.lm) === 1;
+      const lightOn = hasData && Number(latestData.r0) === 1;
+      const speakerOn = hasData && Number(latestData.r1) === 1;
+
+      elements.lightModeStatus.textContent = hasData ? (autoMode ? "Automatic" : "Manual") : "--";
+      elements.lightModeButton.textContent = autoMode ? "Switch to manual" : "Switch to auto";
+      elements.lightModeButton.disabled = !connected;
+      setButtonStyle(elements.lightModeButton, autoMode);
+
+      elements.manualLightStatus.textContent = hasData
+        ? (autoMode ? "Controlled by light sensor" : (lightOn ? "On" : "Off"))
+        : "--";
+      elements.manualLightButton.textContent = lightOn ? "Turn light off" : "Turn light on";
+      elements.manualLightButton.disabled = !connected || !hasData || autoMode;
+      setButtonStyle(elements.manualLightButton, lightOn && !autoMode);
+
+      elements.speakerStatus.textContent = hasData ? (speakerOn ? "On" : "Off") : "--";
+      elements.speakerButton.textContent = speakerOn ? "Turn speaker off" : "Turn speaker on";
+      elements.speakerButton.disabled = !connected;
+      setButtonStyle(elements.speakerButton, speakerOn);
     }
 
-    async function sendCommand(command, relayIndex) {
-      if (!commandCharacteristic || !device?.gatt?.connected) {
+    function setButtonStyle(button, active) {
+      button.classList.toggle("button-primary", active);
+      button.classList.toggle("button-secondary", !active);
+    }
+
+    async function sendCommand(command, button, label) {
+      if (!commandCharacteristic || !isConnected()) {
         elements.message.textContent = "Connect to the ESP32 before sending controls.";
         return;
       }
-      const button = elements[`relay${relayIndex}Button`];
+
       button.disabled = true;
       try {
         await commandCharacteristic.writeValueWithResponse(new TextEncoder().encode(command));
-        elements.message.textContent = `Relay ${relayIndex} toggle sent.`;
+        elements.message.textContent = `${label} command sent.`;
       } catch (error) {
         console.error(error);
-        elements.message.textContent = `Relay ${relayIndex} command failed.`;
+        elements.message.textContent = `${label} command failed.`;
       } finally {
-        button.disabled = false;
+        renderControls();
       }
+    }
+
+    function isConnected() {
+      return Boolean(device?.gatt?.connected);
     }
 
     function setStatus(text, connected) {
       elements.status.textContent = text;
       elements.status.classList.toggle("connected", connected);
     }
-    function setControlsEnabled(enabled) {
-      elements.relay0Button.disabled = !enabled;
-      elements.relay1Button.disabled = !enabled;
-    }
+
     function handleDisconnect() {
       sensorCharacteristic = null;
       commandCharacteristic = null;
-      setControlsEnabled(false);
       setStatus("Disconnected", false);
       elements.connect.disabled = false;
       elements.connect.textContent = "Reconnect to ESP32";
+      renderControls();
     }
   </script>
 </body>
