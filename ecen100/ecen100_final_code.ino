@@ -5,9 +5,9 @@ Lines 55 - 156 set up functions
 Past 156 are the standard set up and loop function from arduino ide
 Library include names use their standard Arduino casing so the sketch compiles across operating systems. */
 
-#include <Adafruit_VL53L0X.h>
+#include <Adafruit_Vl53l0x.h>
 #include <SPI.h>
-#include <DHT.h>
+#include <Dht.h>
 #include <BluetoothSerial.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
