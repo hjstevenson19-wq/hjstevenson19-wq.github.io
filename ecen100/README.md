@@ -1,7 +1,7 @@
 # ESP32 Workbench Monitor with Web Bluetooth
 
 ## About this project
-This project is an IoT workbench monitor. Desired function include the following:
+This project is an Internet of Things (IoT) monitor. Current function include the following:
 
 - Record temperature and humidity
 - Check for light
@@ -50,8 +50,8 @@ This repository connects an ESP32 workbench monitor to a browser dashboard over 
 
 | Function | ESP32 GPIO | Notes |
 | --- | ---: | --- |
-| DHT22 data | 32 | General-purpose digital I/O |
-| PIR sensor | 33 | General-purpose digital input |
+| DHT22 data | 33 | General-purpose digital I/O |
+| PIR sensor | 32 | General-purpose digital input |
 | Light sensor | 26 | General-purpose digital input |
 | Status LED | 13 | General-purpose digital output |
 | Relay 0 | 25 | Moved off default SPI pins |
@@ -84,7 +84,7 @@ The sensor characteristic sends JSON with these abbreviated fields:
 
 ## Running the project
 
-1. Install the Adafruit GFX, ST7735/ST7789, VL53L0X, DHT, BusIO, and Unified Sensor libraries in Arduino IDE.
+1. Install the Adafruit VL53L0X, DHT, BusIO, and Unified Sensor libraries in Arduino IDE.
 2. Select a classic ESP32 board that supports Bluetooth Classic and BLE, then compile and upload `ecen100_final_code.ino`.
 3. Serve `index.html` from HTTPS or localhost. Web Bluetooth requires a secure browser context.
 4. Open the page in a Web Bluetooth-compatible desktop browser such as Chrome or Edge.
